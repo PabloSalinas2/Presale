@@ -22,9 +22,9 @@ contract PresaleTokens is Ownable{
     uint256 public endingTime;
     uint256[][3] public phases;
     address public mockToken;
-    address public USDT;
-    address public USDC;
-    address public dataFeedAddress;
+    address public immutable USDT;
+    address public immutable USDC;
+    address public immutable dataFeedAddress;
     address public  admin;
     mapping(address => bool) public isInBlackList;
     mapping(address => uint256) public UserBalance;
@@ -35,12 +35,14 @@ contract PresaleTokens is Ownable{
     event DeleteBlackList(address deleteFromBlackList);
     event BuyTokensWithStable_(address addressBuyer, uint256 amount);
     event BuyTokensWithEth_(address addressBuyer, uint256 amount);
+    event changeEndingTime(uint256 newEndingTime_);
+    event changeMaxSellingAmount(uint256 newMaxSellingAmount_);
     //event PriceEth_(int256 priceETH);
 
     constructor(address mockToken_ , address USDT_ ,address USDC_,address admin_, address dataFeedAddress_,uint256 initialSupply_, uint256 startingTime_,uint256 endingTime_,uint256 maxSellingAmount_,uint256 maxAmountTokenPerUser_, uint256[][3] memory phases_) Ownable(admin_){
         initialSupply= initialSupply_;
         mockToken= mockToken_;
-        USDT= USDT_;
+        USDT=  USDT_;
         USDC= USDC_;
         phases= phases_;
         startingTime= startingTime_;
@@ -176,7 +178,7 @@ contract PresaleTokens is Ownable{
     /**
      * @param addressAllow  user address to be unblocked
      */
-    function deleteBlackList(address addressAllow ) external onlyOwner {
+    function removeBlackList(address addressAllow ) external onlyOwner {
         // cambiar el valor del mapping a permitido
         isInBlackList[addressAllow]=false;
         // emitir evento de quitar de blacklist
@@ -204,5 +206,62 @@ contract PresaleTokens is Ownable{
         IERC20(addressToken).safeTransfer(admin,amount);
        
     }
+
+    
+    function setEndingTime(uint256 newEndingTime) external onlyOwner {
+        require(newEndingTime < block.timestamp);
+        endingTime= newEndingTime;
+        emit changeEndingTime(newEndingTime);
+    }
+
+    
+    function setMaxSellingAmount(uint256 newMaxSellingAmount) external onlyOwner{
+        require(newMaxSellingAmount > amountSold);
+        require(newMaxSellingAmount > maxSellingAmount);
+
+        maxSellingAmount = newMaxSellingAmount;
+        emit changeMaxSellingAmount(newMaxSellingAmount);
+    }
 }
 
+// TASKS 
+    // Añadir funcion para setear fecha de finalizacion
+    // añadir funcion para setear maxselling amount 
+    // emitir evento a funciones que falan 
+    // ver consumo de gas de las funciones 
+    // redactar readme de presale en español 
+    // practica de escritura en ingles 30 mins
+
+
+// BRAINSTORMING 
+    // fees en las compras de tokens
+    // tener limite de compras por cada etapa de preventa 
+    // que el owner pueda setear varialbes como starting time o ending time , cantidad maxima de tokens a comprar , poder añadir mas fases a la preventa 
+
+
+// ACTIVE RECALL Y PUESTA EN PRACTICA 
+/// Lo prioritario debe ser la seguridad por sobre el ahorro de gas
+// transacciones que consumen mas gas: modificar variables en storage , como saldos , mappings , address 
+// guardar en memory consume mas gas que en calldata 
+// el gas es el pago en weis que se le paga a los nodos que validan las transacciones
+// los bucles consumen gas , y los bucles que cambian valores de las variables del storage aun mas 
+// las lecturas en la EVM no consumen gas 
+// recursos para consumir menos gas : reemplazar los requires por manejo de errores 
+// para ver el gas que consume mi transaccion lo hago con forge test --gas-snapshoot
+// otro recurso para ahorrar gas es poner como constant variables que no van a variar como direcciones de USDT, USDC 
+// hay codigo para comparar la diferencia de gas consumido , forge test --gas-diff
+// la descripcion de las funciones se realiza en 3era persona
+// git remote origin -u http
+// git push origin main
+// en la presale tengo la variable current phase, la cual está en el storage, y tengo una funcion que la modifica y la actualiza o solo trae el valor
+// para cadenas de errores largas , utilizar manejo de errores en lugar de requires
+// los arrays puedo asignarles un espacion ya en storage o puedo pasarlo por parametro en una funcion acompañado por memory 
+// en la declaracion debo añadirle valores en caso de ser un array de tamaño fijo, caso contrario sera un array dinamico
+// uint256[3], arreglo de 3 elementos
+// uint256[][3] , arreglo de 3 elementos, donde cada elemento es un arreglo dinamico [[4 8 6] , [4 ,8 ], [44]]
+// tengo dudas de cuando usar el new, creo que si ya lo defini en storage no hace falta el new ya que ya tiene el envase reservado, en cambio cuando el array lo paso como parametro de una funcion
+// ahi si debo ponerle en new, si lo defini en el storage, como le asigno valores
+// los arreglos dinamicos los puedo editar con push 
+// tener en cuenta que el bytecode debe tener un tamaño maximo de 24 kb
+// cada bloque tiene un limite de gas asignado, por lo cual la transaccion no deber superar dicho limite
+ 

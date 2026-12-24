@@ -348,13 +348,13 @@ contract PresaleTest is Test {
     }
 
 
-    function testDeleteUserBlackList() external {
+    function testRemoveUserBlackList() external {
         vm.startPrank(admin); 
         bool statusBefore=presale.isInBlackList(RandomUser);
         presale.addBlackList(RandomUser);
         bool statusAfter= presale.isInBlackList(RandomUser);
 
-        presale.deleteBlackList(RandomUser);
+        presale.removeBlackList(RandomUser);
         bool statusAfter2= presale.isInBlackList(RandomUser);
 
         assert(statusBefore==false);
@@ -425,6 +425,7 @@ contract PresaleTest is Test {
     }
 
     }
+
 
 
 
